@@ -11,7 +11,7 @@
     <string name="settings_confidence_title">Confidence</string>
     <string name="settings_confidence_desc">Higher = fewer objects and less noise.</string>
     <string name="settings_max_objects_title">Max objects</string>
-    <string name="settings_max_objects_desc">The most boxes the app shows at one time.</string>
+    <string name="settings_max_objects_desc">The most real objects the app shows at one time. Duplicate boxes are removed first.</string>
     <string name="settings_duplicates_title">Duplicate boxes</string>
     <string name="settings_duplicates_desc">Hide a box when it overlaps another box this much. Fixes two labels on one object. Higher = removes more boxes.</string>
     <string name="settings_tracking_section">Tracking</string>

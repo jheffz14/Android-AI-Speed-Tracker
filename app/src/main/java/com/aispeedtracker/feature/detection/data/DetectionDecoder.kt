@@ -11,6 +11,7 @@ private const val DEFAULT_DUPLICATE_OVERLAP = 0.5f
  * Box edges arrive in the order top, left, bottom, right, scaled 0 to 1.
  * A box that overlaps a stronger box by at least [duplicateOverlap] is dropped,
  * so the same object does not show two boxes with different labels.
+ * Duplicates are removed before [maxObjects] is applied, so the cap counts real objects.
  */
 internal fun decodeDetections(
     locations: FloatArray,
@@ -40,13 +41,16 @@ internal fun decodeDetections(
         )
     }
 
-    val kept = ArrayList<Detection>()
+    // Drop duplicates first, then apply the cap. Otherwise the cap can take a slot
+    // that later becomes a duplicate and drops it. The user would then see fewer
+    // real objects than [maxObjects] allows.
+    val unique = ArrayList<Detection>()
     for (candidate in candidates.sortedByDescending { it.confidence }) {
-        if (kept.size >= maxObjects) break
-        if (kept.any { overlap(it.box, candidate.box) >= duplicateOverlap }) continue
-        kept += candidate
+        if (unique.size >= maxObjects) break
+        if (unique.any { overlap(it.box, candidate.box) >= duplicateOverlap }) continue
+        unique += candidate
     }
-    return kept
+    return unique
 }
 
 /** Intersection over union of two boxes, from 0 (no overlap) to 1 (same box). */

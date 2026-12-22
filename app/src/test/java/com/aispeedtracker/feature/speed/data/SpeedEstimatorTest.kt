@@ -61,6 +61,34 @@ class SpeedEstimatorTest {
         val result = estimator.update(listOf(track(1, 0.2f)), 1000, 500, 2000L, 0f)
 
         // The old sample was removed, so the track starts again and has no speed yet.
+    }
+
+    @Test
+    fun countsPathInPixelsAndMeters() {
+        val estimator = SpeedEstimator()
+        estimator.windowSize = 2
+        estimator.update(listOf(track(1, 0.2f)), 1000, 500, 0L, 1f)
+        val result = estimator.update(listOf(track(1, 0.4f)), 1000, 500, 1000L, 1f)
+
+        // Half of a 1000 pixel wide view is 500 px. With a 1 m scene width that is 0.5 m.
+        val speed = result.getValue(1)
+        assertEquals(500f, speed.distancePx, 0.5f)
+        assertEquals(0.5f, speed.distanceMeters, 0.01f)
+    }
+
+    @Test
+    fun countsZeroMetersWithoutCalibration() {
+        val estimator = SpeedEstimator()
+        estimator.windowSize = 2
+        estimator.update(listOf(track(1, 0.2f)), 1000, 500, 0L, 0f)
+        val result = estimator.update(listOf(track(1, 0.4f)), 1000, 500, 1000L, 0f)
+
+        val speed = result.getValue(1)
+        assertEquals(500f, speed.distancePx, 0.5f)
+        assertEquals(0f, speed.distanceMeters, 0.001f)
+    }
+
+    @Test
         assertTrue(result.isEmpty())
     }
 }

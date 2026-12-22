@@ -4,6 +4,7 @@
     <string name="home_tagline">Spot objects and estimate their speed with your camera.</string>
     <string name="home_start_camera">Open camera</string>
     <string name="home_note">Speed values are estimates. Results depend on camera distance and angle.</string>
+    <string name="overlay_distance_hint">Distance shown is the path the object has moved since it appeared. It is not how far it is from the camera.</string>
     <string name="home_settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="settings_back">Back</string>

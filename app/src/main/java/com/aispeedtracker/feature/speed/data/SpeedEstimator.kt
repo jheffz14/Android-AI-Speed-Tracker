@@ -9,11 +9,13 @@ import kotlin.math.sqrt
  * It keeps the last [windowSize] samples per track, so a longer window gives
  * smoother values but reacts slower. Speed is always in pixels per second.
  * When [sceneWidthMeters] is above 0, it also gives km/h.
+ * It also keeps the total path length of each track in pixels and meters.
  */
 class SpeedEstimator {
     private data class Sample(val x: Float, val y: Float, val timeMs: Long)
 
     private val samplesByTrack = HashMap<Int, ArrayDeque<Sample>>()
+    private val distanceByTrack = HashMap<Int, TrackDistance>()
 
     var windowSize: Int = DEFAULT_WINDOW_SIZE
 
@@ -26,10 +28,12 @@ class SpeedEstimator {
     ): Map<Int, SpeedEstimate> {
         val aliveIds = tracks.map { it.id }.toSet()
         samplesByTrack.keys.retainAll(aliveIds)
+        distanceByTrack.keys.retainAll(aliveIds)
         val window = windowSize.coerceAtLeast(2)
         val result = HashMap<Int, SpeedEstimate>()
 
         for (track in tracks) {
+            val distance = distanceByTrack.getOrPut(track.id) { TrackDistance() }
             val centerX = (track.box.left + track.box.right) / 2f
             val centerY = (track.box.top + track.box.bottom) / 2f
             val samples = samplesByTrack.getOrPut(track.id) { ArrayDeque() }
@@ -46,19 +50,45 @@ class SpeedEstimator {
             val deltaY = last.y - first.y
             val pixelX = deltaX * imageWidth
             val pixelY = deltaY * imageHeight
-            val pxPerSec = sqrt(pixelX * pixelX + pixelY * pixelY) / seconds
+            val step = sqrt(pixelX * pixelX + pixelY * pixelY)
+            val pxPerSec = step / seconds
 
-            val kmh = if (sceneWidthMeters > 0f && imageWidth > 0) {
-                // The scene width covers the full image width. The height uses the same scale.
+            val metersPerPixel = if (sceneWidthMeters > 0f && imageWidth > 0) {
+                sceneWidthMeters / imageWidth
+            } else {
+                0f
+            }
+            val kmh = if (metersPerPixel > 0f) {
                 val metersX = deltaX * sceneWidthMeters
                 val metersY = deltaY * sceneWidthMeters * imageHeight / imageWidth
-                sqrt(metersX * metersX + metersY * metersY) / seconds * 3.6f
+                val meterStep = sqrt(metersX * metersX + metersY * metersY)
+                meterStep / seconds * 3.6f
             } else {
                 null
             }
-            result[track.id] = SpeedEstimate(pxPerSec = pxPerSec, kmh = kmh)
+
+            distance.addStep(step, metersPerPixel)
+            result[track.id] = SpeedEstimate(
+                pxPerSec = pxPerSec,
+                kmh = kmh,
+                distancePx = distance.px,
+                distanceMeters = distance.meters,
+            )
         }
         return result
+    }
+
+    /** Running path length of one track. Steps add up, so it never goes back. */
+    private class TrackDistance {
+        var px = 0f
+        var meters = 0f
+
+        fun addStep(pixelStep: Float, metersPerPixel: Float) {
+            px += pixelStep
+            if (metersPerPixel > 0f) {
+                meters += pixelStep * metersPerPixel
+            }
+        }
     }
 
     companion object {

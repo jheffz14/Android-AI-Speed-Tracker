@@ -5,6 +5,7 @@ import com.aispeedtracker.feature.detection.domain.Detection
 
 private const val DEFAULT_MAX_OBJECTS = 25
 private const val DEFAULT_DUPLICATE_OVERLAP = 0.5f
+private const val MIN_BOX_AREA_FRACTION = 0.002f
 
 /**
  * Turns raw model outputs into detections.
@@ -47,6 +48,9 @@ internal fun decodeDetections(
     val unique = ArrayList<Detection>()
     for (candidate in candidates.sortedByDescending { it.confidence }) {
         if (unique.size >= maxObjects) break
+        val width = candidate.box.right - candidate.box.left
+        val height = candidate.box.bottom - candidate.box.top
+        if (width * height < MIN_BOX_AREA_FRACTION) continue
         if (unique.any { overlap(it.box, candidate.box) >= duplicateOverlap }) continue
         unique += candidate
     }

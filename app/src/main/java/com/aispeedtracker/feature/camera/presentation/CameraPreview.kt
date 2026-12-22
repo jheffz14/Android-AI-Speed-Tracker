@@ -1,7 +1,10 @@
 package com.aispeedtracker.feature.camera.presentation
 
+import androidx.camera.core.AspectRatioStrategy
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
@@ -24,12 +27,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aispeedtracker.R
+import com.aispeedtracker.feature.detection.presentation.DetectionOverlay
 
 @Composable
 fun CameraPreview(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val viewModel: CameraViewModel = viewModel()
+    val detectedFrame by viewModel.frame.collectAsStateWithLifecycle()
     var unavailable by remember { mutableStateOf(false) }
     val previewView = remember {
         PreviewView(context).apply {
@@ -39,20 +47,32 @@ fun CameraPreview(modifier: Modifier = Modifier) {
 
     DisposableEffect(lifecycleOwner) {
         var active = true
+        // Preview and analysis use the same aspect ratio so boxes line up with the preview.
+        val resolutionSelector = ResolutionSelector.Builder()
+            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+            .build()
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener(
             {
                 if (!active) return@addListener
                 try {
                     val provider = providerFuture.get()
-                    val preview = Preview.Builder().build().also {
-                        it.setSurfaceProvider(previewView.surfaceProvider)
-                    }
+                    val preview = Preview.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .build()
+                        .also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                    val analysis = ImageAnalysis.Builder()
+                        .setResolutionSelector(resolutionSelector)
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                        .build()
+                        .also { it.setAnalyzer(viewModel.analysisExecutor, viewModel.analyzer) }
                     provider.unbindAll()
                     provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,
+                        analysis,
                     )
                 } catch (e: Exception) {
                     unavailable = true
@@ -69,6 +89,10 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
         AndroidView(
             factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        DetectionOverlay(
+            frame = detectedFrame,
             modifier = Modifier.fillMaxSize(),
         )
         if (unavailable) {

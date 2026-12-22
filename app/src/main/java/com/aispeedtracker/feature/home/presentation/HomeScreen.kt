@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,11 @@ import com.aispeedtracker.ui.theme.AISpeedTrackerTheme
 private val LogoBackground = Color(0xFF0E2A33)
 
 @Composable
-fun HomeScreen(onStartCamera: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    onStartCamera: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -79,6 +84,15 @@ fun HomeScreen(onStartCamera: () -> Unit, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.home_start_camera))
             }
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onOpenSettings,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.home_settings))
+            }
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.home_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -93,6 +107,6 @@ fun HomeScreen(onStartCamera: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun HomeScreenPreview() {
     AISpeedTrackerTheme {
-        HomeScreen(onStartCamera = {})
+        HomeScreen(onStartCamera = {}, onOpenSettings = {})
     }
 }

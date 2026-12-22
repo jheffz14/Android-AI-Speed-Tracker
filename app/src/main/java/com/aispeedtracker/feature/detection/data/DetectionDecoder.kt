@@ -3,9 +3,14 @@ package com.aispeedtracker.feature.detection.data
 import com.aispeedtracker.feature.detection.domain.BoundingBox
 import com.aispeedtracker.feature.detection.domain.Detection
 
+private const val DEFAULT_MAX_OBJECTS = 25
+private const val DEFAULT_DUPLICATE_OVERLAP = 0.5f
+
 /**
  * Turns raw model outputs into detections.
  * Box edges arrive in the order top, left, bottom, right, scaled 0 to 1.
+ * A box that overlaps a stronger box by at least [duplicateOverlap] is dropped,
+ * so the same object does not show two boxes with different labels.
  */
 internal fun decodeDetections(
     locations: FloatArray,
@@ -13,9 +18,11 @@ internal fun decodeDetections(
     scores: FloatArray,
     labels: List<String>,
     confidenceThreshold: Float,
+    maxObjects: Int = DEFAULT_MAX_OBJECTS,
+    duplicateOverlap: Float = DEFAULT_DUPLICATE_OVERLAP,
 ): List<Detection> {
     val count = minOf(locations.size / 4, categories.size, scores.size)
-    val result = ArrayList<Detection>()
+    val candidates = ArrayList<Detection>()
     for (i in 0 until count) {
         val score = scores[i]
         if (!score.isFinite() || score < confidenceThreshold) continue
@@ -26,11 +33,32 @@ internal fun decodeDetections(
         if (right <= left || bottom <= top) continue
         val label = labels.getOrNull(categories[i].toInt()) ?: continue
         if (label == "???") continue
-        result += Detection(
+        candidates += Detection(
             label = label,
             confidence = score,
             box = BoundingBox(left = left, top = top, right = right, bottom = bottom),
         )
     }
-    return result.sortedByDescending { it.confidence }
+
+    val kept = ArrayList<Detection>()
+    for (candidate in candidates.sortedByDescending { it.confidence }) {
+        if (kept.size >= maxObjects) break
+        if (kept.any { overlap(it.box, candidate.box) >= duplicateOverlap }) continue
+        kept += candidate
+    }
+    return kept
+}
+
+/** Intersection over union of two boxes, from 0 (no overlap) to 1 (same box). */
+private fun overlap(a: BoundingBox, b: BoundingBox): Float {
+    val left = maxOf(a.left, b.left)
+    val top = maxOf(a.top, b.top)
+    val right = minOf(a.right, b.right)
+    val bottom = minOf(a.bottom, b.bottom)
+    val intersection = (right - left).coerceAtLeast(0f) * (bottom - top).coerceAtLeast(0f)
+    if (intersection <= 0f) return 0f
+    val areaA = (a.right - a.left) * (a.bottom - a.top)
+    val areaB = (b.right - b.left) * (b.bottom - b.top)
+    val union = areaA + areaB - intersection
+    return if (union <= 0f) 0f else intersection / union
 }

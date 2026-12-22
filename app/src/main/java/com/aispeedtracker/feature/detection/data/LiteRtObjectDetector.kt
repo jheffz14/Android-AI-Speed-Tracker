@@ -2,6 +2,7 @@ package com.aispeedtracker.feature.detection.data
 
 import android.content.Context
 import com.aispeedtracker.feature.detection.domain.Detection
+import com.aispeedtracker.feature.detection.domain.DetectionOptions
 import com.aispeedtracker.feature.detection.domain.ObjectDetector
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
@@ -35,7 +36,7 @@ class LiteRtObjectDetector(context: Context) : ObjectDetector {
         scores = FloatArray(maxDetections)
     }
 
-    override fun detect(rgb: ByteArray): List<Detection> {
+    override fun detect(rgb: ByteArray, options: DetectionOptions): List<Detection> {
         inputBuffer.rewind()
         inputBuffer.put(rgb)
         inputBuffer.rewind()
@@ -47,7 +48,15 @@ class LiteRtObjectDetector(context: Context) : ObjectDetector {
                 2 to FloatBuffer.wrap(scores),
             ),
         )
-        return decodeDetections(locations, categories, scores, labels, CONFIDENCE_THRESHOLD)
+        return decodeDetections(
+            locations = locations,
+            categories = categories,
+            scores = scores,
+            labels = labels,
+            confidenceThreshold = options.confidenceThreshold,
+            maxObjects = options.maxObjects,
+            duplicateOverlap = options.duplicateOverlap,
+        )
     }
 
     override fun close() {
@@ -58,7 +67,6 @@ class LiteRtObjectDetector(context: Context) : ObjectDetector {
         private const val MODEL_FILE = "efficientdet_lite2.tflite"
         private const val LABELS_FILE = "labels.txt"
         private const val INPUT_SIZE = 448
-        private const val CONFIDENCE_THRESHOLD = 0.35f
         private const val DEFAULT_MAX_DETECTIONS = 25
     }
 }

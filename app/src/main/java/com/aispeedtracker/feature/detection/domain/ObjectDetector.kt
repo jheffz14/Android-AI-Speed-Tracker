@@ -5,5 +5,5 @@ interface ObjectDetector : AutoCloseable {
     val inputSize: Int
 
     /** Finds objects in an RGB image of [inputSize] x [inputSize], 3 bytes per pixel. */
-    fun detect(rgb: ByteArray): List<Detection>
+    fun detect(rgb: ByteArray, options: DetectionOptions = DetectionOptions()): List<Detection>
 }

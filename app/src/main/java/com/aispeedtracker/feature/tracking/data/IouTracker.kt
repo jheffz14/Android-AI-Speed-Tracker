@@ -6,30 +6,38 @@ import com.aispeedtracker.feature.tracking.domain.ObjectTracker
 import com.aispeedtracker.feature.tracking.domain.Track
 
 /**
- * Matches detections to existing tracks by overlap (IoU). A track keeps its id while
- * the object stays visible and is dropped after [maxMissedFrames] frames without a match.
+ * Matches detections to existing tracks by overlap (IoU). A track keeps its id and
+ * its first label while the object stays visible, and is dropped after
+ * [maxMissedFrames] frames without a match.
  */
 class IouTracker(
-    private val minIou: Float = DEFAULT_MIN_IOU,
-    private val maxMissedFrames: Int = DEFAULT_MAX_MISSED_FRAMES,
+    minIou: Float = DEFAULT_MIN_IOU,
+    maxMissedFrames: Int = DEFAULT_MAX_MISSED_FRAMES,
 ) : ObjectTracker {
     private class State(
         val id: Int,
-        var label: String,
+        val label: String,
         var confidence: Float,
         var box: BoundingBox,
         var missedFrames: Int = 0,
     )
 
+    private var minIou = minIou
+    private var maxMissedFrames = maxMissedFrames
     private val states = mutableListOf<State>()
     private var nextId = 1
 
+    /** Applies new tracker limits without a restart. */
+    fun configure(minIou: Float, maxMissedFrames: Int) {
+        this.minIou = minIou
+        this.maxMissedFrames = maxMissedFrames
+    }
+
     override fun update(detections: List<Detection>): List<Track> {
-        // Find all track/detection pairs that overlap enough and share a label.
+        // Overlap decides the match. A label change from the model does not make a new track.
         val pairs = ArrayList<Pair<Int, Int>>()
         states.forEachIndexed { trackIndex, state ->
             detections.forEachIndexed { detectionIndex, detection ->
-                if (detection.label != state.label) return@forEachIndexed
                 if (iou(state.box, detection.box) >= minIou) {
                     pairs += trackIndex to detectionIndex
                 }
@@ -45,7 +53,6 @@ class IouTracker(
             if (matchedTracks[trackIndex] || matchedDetections[detectionIndex]) continue
             val state = states[trackIndex]
             val detection = detections[detectionIndex]
-            state.label = detection.label
             state.confidence = detection.confidence
             state.box = detection.box
             state.missedFrames = 0

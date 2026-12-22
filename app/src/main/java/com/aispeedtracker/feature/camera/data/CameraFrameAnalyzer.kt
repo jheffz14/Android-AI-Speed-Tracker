@@ -11,7 +11,11 @@ import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.aispeedtracker.feature.detection.domain.BoundingBox
+import com.aispeedtracker.feature.detection.domain.DetectionOptions
 import com.aispeedtracker.feature.detection.domain.ObjectDetector
+import com.aispeedtracker.feature.settings.domain.AppSettings
+import com.aispeedtracker.feature.speed.data.SpeedEstimator
+import com.aispeedtracker.feature.tracking.data.IouTracker
 import com.aispeedtracker.feature.tracking.domain.ObjectTracker
 import com.aispeedtracker.feature.tracking.domain.TrackedFrame
 
@@ -22,9 +26,11 @@ import com.aispeedtracker.feature.tracking.domain.TrackedFrame
 class CameraFrameAnalyzer(
     private val detector: ObjectDetector,
     private val tracker: ObjectTracker,
+    private val settings: () -> AppSettings = { AppSettings() },
     private val onResult: (TrackedFrame) -> Unit,
 ) : ImageAnalysis.Analyzer {
     private val inputSize = detector.inputSize
+    private val speedEstimator = SpeedEstimator()
     private val inputBitmap = Bitmap.createBitmap(inputSize, inputSize, Bitmap.Config.ARGB_8888)
     private val inputCanvas = Canvas(inputBitmap)
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -69,17 +75,38 @@ class CameraFrameAnalyzer(
                 rgb[index++] = (pixel and 0xFF).toByte()
             }
 
-            val detections = detector.detect(rgb).map { detection ->
+            val config = settings()
+            val detections = detector.detect(
+                rgb = rgb,
+                options = DetectionOptions(
+                    confidenceThreshold = config.confidenceThreshold,
+                    maxObjects = config.maxObjects,
+                    duplicateOverlap = config.duplicateOverlap,
+                ),
+            ).map { detection ->
                 detection.copy(
                     box = remapBox(detection.box, left, top, drawWidth, drawHeight, inputSize),
                 )
             }
+            (tracker as? IouTracker)?.configure(config.minIoU, config.maxMissedFrames)
+            speedEstimator.windowSize = config.speedWindow
             val tracks = tracker.update(detections)
+            val timestampMs = SystemClock.elapsedRealtime()
+            val speeds = speedEstimator.update(
+                tracks = tracks,
+                imageWidth = upright.width,
+                imageHeight = upright.height,
+                timestampMs = timestampMs,
+                sceneWidthMeters = config.sceneWidthMeters,
+            )
             onResult(
                 TrackedFrame(
                     tracks = tracks,
                     imageAspectRatio = upright.width.toFloat() / upright.height,
-                    timestampMs = SystemClock.elapsedRealtime(),
+                    timestampMs = timestampMs,
+                    imageWidth = upright.width,
+                    imageHeight = upright.height,
+                    speeds = speeds,
                 ),
             )
         } catch (e: Exception) {

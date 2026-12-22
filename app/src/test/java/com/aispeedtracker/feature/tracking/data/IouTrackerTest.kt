@@ -37,13 +37,14 @@ class IouTrackerTest {
     }
 
     @Test
-    fun differentLabelDoesNotTakeOldTrack() {
+    fun labelChangeKeepsTrackIdAndFirstLabel() {
         val tracker = IouTracker()
-        val first = tracker.update(listOf(detection("person", 0.1f, 0.1f, 0.4f, 0.6f)))
-        val second = tracker.update(listOf(detection("dog", 0.1f, 0.1f, 0.4f, 0.6f)))
+        val first = tracker.update(listOf(detection("bottle", 0.1f, 0.1f, 0.4f, 0.6f)))
+        val second = tracker.update(listOf(detection("cup", 0.12f, 0.1f, 0.42f, 0.6f)))
 
-        val dog = second.single { it.label == "dog" }
-        assertNotEquals(first[0].id, dog.id)
+        assertEquals(1, second.size)
+        assertEquals(first[0].id, second[0].id)
+        assertEquals("bottle", second[0].label)
     }
 
     @Test

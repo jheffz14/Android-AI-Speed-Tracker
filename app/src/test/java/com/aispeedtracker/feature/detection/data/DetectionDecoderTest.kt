@@ -33,6 +33,29 @@ class DetectionDecoderTest {
     }
 
     @Test
+    fun dropsBoxThatOverlapsStrongerBoxInSameArea() {
+        val locations = floatArrayOf(
+            0.1f, 0.1f, 0.5f, 0.5f,
+            0.12f, 0.12f, 0.5f, 0.5f,
+        )
+        val categories = floatArrayOf(0f, 1f)
+        val scores = floatArrayOf(0.6f, 0.9f)
+
+        val result = decodeDetections(
+            locations = locations,
+            categories = categories,
+            scores = scores,
+            labels = labels,
+            confidenceThreshold = 0.5f,
+            maxObjects = 10,
+            duplicateOverlap = 0.5f,
+        )
+
+        assertEquals(1, result.size)
+        assertEquals("bicycle", result[0].label)
+    }
+
+    @Test
     fun skipsUnknownCategoryIndex() {
         val result = decodeDetections(
             locations = floatArrayOf(0f, 0f, 1f, 1f),

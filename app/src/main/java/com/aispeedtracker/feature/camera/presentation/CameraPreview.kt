@@ -38,6 +38,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val viewModel: CameraViewModel = viewModel()
     val detectedFrame by viewModel.frame.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     var unavailable by remember { mutableStateOf(false) }
     val previewView = remember {
         PreviewView(context).apply {
@@ -93,6 +94,7 @@ fun CameraPreview(modifier: Modifier = Modifier) {
         )
         DetectionOverlay(
             frame = detectedFrame,
+            calibrated = settings.sceneWidthMeters > 0f,
             modifier = Modifier.fillMaxSize(),
         )
         if (unavailable) {

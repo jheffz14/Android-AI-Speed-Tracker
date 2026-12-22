@@ -4,6 +4,34 @@
     <string name="home_tagline">Spot objects and estimate their speed with your camera.</string>
     <string name="home_start_camera">Open camera</string>
     <string name="home_note">Speed values are estimates. Results depend on camera distance and angle.</string>
+    <string name="home_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_detection_section">Object detection</string>
+    <string name="settings_confidence_title">Confidence</string>
+    <string name="settings_confidence_desc">Higher = fewer objects and less noise.</string>
+    <string name="settings_max_objects_title">Max objects</string>
+    <string name="settings_max_objects_desc">The most boxes the app shows at one time.</string>
+    <string name="settings_duplicates_title">Duplicate boxes</string>
+    <string name="settings_duplicates_desc">Hide a box when it overlaps another box this much. Fixes two labels on one object. Higher = removes more boxes.</string>
+    <string name="settings_tracking_section">Tracking</string>
+    <string name="settings_min_iou_title">Track match overlap</string>
+    <string name="settings_min_iou_desc">How much a box must stay in the same place to keep its number. Lower = easier to keep a track, but IDs can swap.</string>
+    <string name="settings_missed_title">Lost frames before a track ends</string>
+    <string name="settings_missed_desc">How long a track waits with no detection before it ends.</string>
+    <string name="settings_speed_section">Speed</string>
+    <string name="settings_window_title">Speed smoothing</string>
+    <string name="settings_window_desc">More frames = smoother speed, slower to react.</string>
+    <string name="settings_scene_width_title">Scene width (calibration)</string>
+    <string name="settings_scene_width_desc">Real width of the camera view in meters, at the distance of the moving object. 0 = pixel mode only.</string>
+    <string name="settings_value_percent">%1$d%%</string>
+    <string name="settings_value_frames">%1$d frames</string>
+    <string name="settings_value_meters">%1$.1f m</string>
+    <string name="settings_value_off">Off</string>
+    <string name="overlay_pixel_mode">Pixel mode (px/s) · set scene width in Settings for km/h</string>
+    <string name="overlay_calibrated_mode">Calibrated (km/h) · estimates</string>
+    <string name="overlay_pixel_estimate">%1$d px/s (est.)</string>
+    <string name="overlay_calibrated_estimate">%1$d px/s · %2$.1f km/h (est.)</string>
     <string name="camera_permission_title">Camera preview</string>
     <string name="camera_permission_body">Allow camera access to see the live preview.</string>
     <string name="camera_permission_allow">Allow camera</string>

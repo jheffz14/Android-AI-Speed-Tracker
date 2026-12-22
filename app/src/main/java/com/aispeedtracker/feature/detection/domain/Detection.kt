@@ -13,3 +13,10 @@ data class Detection(
     val confidence: Float,
     val box: BoundingBox,
 )
+
+/** Limits for one detection pass. */
+data class DetectionOptions(
+    val confidenceThreshold: Float = 0.35f,
+    val maxObjects: Int = 10,
+    val duplicateOverlap: Float = 0.5f,
+)

@@ -53,7 +53,7 @@ fun DetectionOverlay(frame: DetectedFrame?, modifier: Modifier = Modifier) {
             )
 
             val label = "${detection.label} ${(detection.confidence * 100).roundToInt()}%"
-            val layout = textMeasurer.measure(text = label, style = labelStyle)
+            val layout = textMeasurer.measure(text = label, style = labelStyle, density = this)
             val labelWidth = layout.size.width + padX * 2
             val labelHeight = layout.size.height + padY * 2
             val labelTop = if (top - labelHeight >= 0f) top - labelHeight else top

@@ -1,0 +1,21 @@
+{
+  "name": "AI Speed Tracker",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "17"
+    }
+  },
+  "postCreateCommand": "chmod +x gradlew && bash .devcontainer/setup-android.sh",
+  "remoteEnv": {
+    "ANDROID_HOME": "${containerEnv:HOME}/android-sdk"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "fwcd.kotlin",
+        "vscjava.vscode-gradle"
+      ]
+    }
+  }
+}

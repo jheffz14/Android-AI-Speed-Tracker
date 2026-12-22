@@ -95,12 +95,17 @@ fun DetectionOverlay(
 
                     val speedText = speedTexts[track.id].orEmpty()
                     val distanceMeters = currentFrame.speeds[track.id]?.distanceMeters ?: 0f
-                    val lines = buildList {
+                    val label = buildString {
                         append("${track.label} #${track.id} ${(track.confidence * 100).roundToInt()}%")
-                        if (speedText.isNotEmpty()) add(speedText)
-                        if (distanceMeters > 0f) add("distance ${distanceMeters.roundToInt()} m")
+                        if (speedText.isNotEmpty()) {
+                            append('\n')
+                            append(speedText)
+                        }
+                        if (distanceMeters > 0f) {
+                            append('\n')
+                            append("distance ${distanceMeters.roundToInt()} m")
+                        }
                     }
-                    val label = lines.joinToString("\n")
                     val layout = textMeasurer.measure(text = label, style = labelStyle, density = this)
                     val labelWidth = layout.size.width + padX * 2
                     val labelHeight = layout.size.height + padY * 2

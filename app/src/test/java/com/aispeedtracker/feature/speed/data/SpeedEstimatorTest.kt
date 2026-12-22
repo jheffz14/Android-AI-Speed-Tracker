@@ -61,6 +61,7 @@ class SpeedEstimatorTest {
         val result = estimator.update(listOf(track(1, 0.2f)), 1000, 500, 2000L, 0f)
 
         // The old sample was removed, so the track starts again and has no speed yet.
+        assertTrue(result.isEmpty())
     }
 
     @Test
@@ -86,9 +87,5 @@ class SpeedEstimatorTest {
         val speed = result.getValue(1)
         assertEquals(500f, speed.distancePx, 0.5f)
         assertEquals(0f, speed.distanceMeters, 0.001f)
-    }
-
-    @Test
-        assertTrue(result.isEmpty())
     }
 }

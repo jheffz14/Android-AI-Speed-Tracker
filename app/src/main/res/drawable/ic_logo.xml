@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Speed lines -->
+    <path
+        android:pathData="M10,22 L22,22"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M7,32 L20,32"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M10,42 L22,42"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <!-- Camera lens -->
+    <path
+        android:fillColor="#FF00E5FF"
+        android:pathData="M41,16 a16,16 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#FF0E2A33"
+        android:pathData="M41,24 a8,8 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M41,29 a3,3 0 1,0 0.01,0 Z" />
+</vector>

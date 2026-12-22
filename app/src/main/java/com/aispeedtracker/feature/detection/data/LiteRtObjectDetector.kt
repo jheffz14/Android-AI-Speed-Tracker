@@ -58,7 +58,7 @@ class LiteRtObjectDetector(context: Context) : ObjectDetector {
         private const val MODEL_FILE = "efficientdet_lite2.tflite"
         private const val LABELS_FILE = "labels.txt"
         private const val INPUT_SIZE = 448
-        private const val CONFIDENCE_THRESHOLD = 0.5f
+        private const val CONFIDENCE_THRESHOLD = 0.35f
         private const val DEFAULT_MAX_DETECTIONS = 25
     }
 }

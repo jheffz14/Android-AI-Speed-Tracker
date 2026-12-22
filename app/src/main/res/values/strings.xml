@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AI Speed Tracker</string>
+    <string name="home_tagline">Spot objects and estimate their speed with your camera.</string>
+    <string name="home_start_camera">Open camera</string>
+    <string name="home_note">Speed values are estimates. Results depend on camera distance and angle.</string>
     <string name="camera_permission_title">Camera preview</string>
     <string name="camera_permission_body">Allow camera access to see the live preview.</string>
     <string name="camera_permission_allow">Allow camera</string>

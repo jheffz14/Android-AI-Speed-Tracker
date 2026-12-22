@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.aispeedtracker.feature.detection.domain.DetectedFrame
+import com.aispeedtracker.feature.tracking.domain.TrackedFrame
 import kotlin.math.roundToInt
 
 // Overlay colors must stay readable over any video pixel, so they do not follow the app theme.
@@ -24,8 +24,8 @@ private val LabelColor = Color.White
  * so the image is scaled to cover the canvas and the box coordinates are mapped with it.
  */
 @Composable
-fun DetectionOverlay(frame: DetectedFrame?, modifier: Modifier = Modifier) {
-    if (frame == null || frame.detections.isEmpty()) return
+fun DetectionOverlay(frame: TrackedFrame?, modifier: Modifier = Modifier) {
+    if (frame == null || frame.tracks.isEmpty()) return
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = LabelColor)
 
@@ -39,8 +39,8 @@ fun DetectionOverlay(frame: DetectedFrame?, modifier: Modifier = Modifier) {
         val padX = 4.dp.toPx()
         val padY = 2.dp.toPx()
 
-        frame.detections.forEach { detection ->
-            val box = detection.box
+        frame.tracks.forEach { track ->
+            val box = track.box
             val left = offsetX + box.left * displayWidth
             val top = offsetY + box.top * displayHeight
             val right = offsetX + box.right * displayWidth
@@ -52,7 +52,7 @@ fun DetectionOverlay(frame: DetectedFrame?, modifier: Modifier = Modifier) {
                 style = Stroke(width = strokeWidth),
             )
 
-            val label = "${detection.label} ${(detection.confidence * 100).roundToInt()}%"
+            val label = "${track.label} #${track.id} ${(track.confidence * 100).roundToInt()}%"
             val layout = textMeasurer.measure(text = label, style = labelStyle, density = this)
             val labelWidth = layout.size.width + padX * 2
             val labelHeight = layout.size.height + padY * 2

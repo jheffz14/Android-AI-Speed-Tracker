@@ -6,36 +6,46 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.SystemClock
 import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.aispeedtracker.feature.detection.domain.BoundingBox
-import com.aispeedtracker.feature.detection.domain.DetectedFrame
 import com.aispeedtracker.feature.detection.domain.ObjectDetector
+import com.aispeedtracker.feature.tracking.domain.ObjectTracker
+import com.aispeedtracker.feature.tracking.domain.TrackedFrame
 
 /**
  * Camera frame source for detection. It turns each frame into model input,
- * runs the detector and reports boxes in upright image coordinates.
+ * runs the detector and tracker, and reports tracks in upright image coordinates.
  */
 class CameraFrameAnalyzer(
     private val detector: ObjectDetector,
-    private val onResult: (DetectedFrame) -> Unit,
+    private val tracker: ObjectTracker,
+    private val onResult: (TrackedFrame) -> Unit,
 ) : ImageAnalysis.Analyzer {
     private val inputSize = detector.inputSize
     private val inputBitmap = Bitmap.createBitmap(inputSize, inputSize, Bitmap.Config.ARGB_8888)
-    private val canvas = Canvas(inputBitmap)
+    private val inputCanvas = Canvas(inputBitmap)
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val rotatePaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val rotateMatrix = Matrix()
     private val pixels = IntArray(inputSize * inputSize)
     private val rgb = ByteArray(inputSize * inputSize * 3)
 
+    // Frame buffers are reused. They are new only when the camera size or rotation changes.
+    private var rawBitmap: Bitmap? = null
+    private var uprightBitmap: Bitmap? = null
+    private var uprightCanvas: Canvas? = null
+    private var uprightRotation = -1
+
     override fun analyze(image: ImageProxy) {
         try {
-            // shortcut: allocates bitmaps per frame; reuse buffers in the optimization phase.
-            val raw = image.toRgbaBitmap()
+            val raw = image.toRawBitmap()
             val upright = raw.toUpright(image.imageInfo.rotationDegrees)
 
             // Letterbox the upright frame into the square model input and remember where it sits.
-            canvas.drawColor(Color.BLACK)
+            inputCanvas.drawColor(Color.BLACK)
             val scale = minOf(
                 inputSize.toFloat() / upright.width,
                 inputSize.toFloat() / upright.height,
@@ -44,7 +54,7 @@ class CameraFrameAnalyzer(
             val drawHeight = upright.height * scale
             val left = (inputSize - drawWidth) / 2f
             val top = (inputSize - drawHeight) / 2f
-            canvas.drawBitmap(
+            inputCanvas.drawBitmap(
                 upright,
                 null,
                 RectF(left, top, left + drawWidth, top + drawHeight),
@@ -64,10 +74,12 @@ class CameraFrameAnalyzer(
                     box = remapBox(detection.box, left, top, drawWidth, drawHeight, inputSize),
                 )
             }
+            val tracks = tracker.update(detections)
             onResult(
-                DetectedFrame(
-                    detections = detections,
+                TrackedFrame(
+                    tracks = tracks,
                     imageAspectRatio = upright.width.toFloat() / upright.height,
+                    timestampMs = SystemClock.elapsedRealtime(),
                 ),
             )
         } catch (e: Exception) {
@@ -77,8 +89,13 @@ class CameraFrameAnalyzer(
         }
     }
 
-    private fun ImageProxy.toRgbaBitmap(): Bitmap {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    private fun ImageProxy.toRawBitmap(): Bitmap {
+        val current = rawBitmap
+        val bitmap = if (current != null && current.width == width && current.height == height) {
+            current
+        } else {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { rawBitmap = it }
+        }
         val buffer = planes[0].buffer
         buffer.rewind()
         bitmap.copyPixelsFromBuffer(buffer)
@@ -87,8 +104,41 @@ class CameraFrameAnalyzer(
 
     private fun Bitmap.toUpright(rotationDegrees: Int): Bitmap {
         if (rotationDegrees == 0) return this
-        val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-        return Bitmap.createBitmap(this, 0, 0, width, height, matrix, true)
+        val swapsSides = rotationDegrees == 90 || rotationDegrees == 270
+        val uprightWidth = if (swapsSides) height else width
+        val uprightHeight = if (swapsSides) width else height
+        val current = uprightBitmap
+        val target = if (
+            current != null &&
+            uprightRotation == rotationDegrees &&
+            current.width == uprightWidth &&
+            current.height == uprightHeight
+        ) {
+            current
+        } else {
+            Bitmap.createBitmap(uprightWidth, uprightHeight, Bitmap.Config.ARGB_8888).also {
+                uprightBitmap = it
+                uprightCanvas = Canvas(it)
+                uprightRotation = rotationDegrees
+            }
+        }
+        rotateMatrix.reset()
+        when (rotationDegrees) {
+            90 -> {
+                rotateMatrix.postRotate(90f)
+                rotateMatrix.postTranslate(height.toFloat(), 0f)
+            }
+            180 -> {
+                rotateMatrix.postRotate(180f)
+                rotateMatrix.postTranslate(width.toFloat(), height.toFloat())
+            }
+            270 -> {
+                rotateMatrix.postRotate(270f)
+                rotateMatrix.postTranslate(0f, width.toFloat())
+            }
+        }
+        uprightCanvas?.drawBitmap(this, rotateMatrix, rotatePaint)
+        return target
     }
 
     companion object {

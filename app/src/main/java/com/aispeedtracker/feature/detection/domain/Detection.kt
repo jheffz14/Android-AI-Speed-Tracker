@@ -13,9 +13,3 @@ data class Detection(
     val confidence: Float,
     val box: BoundingBox,
 )
-
-/** Detections found in one camera frame. Boxes are relative to the upright image. */
-data class DetectedFrame(
-    val detections: List<Detection>,
-    val imageAspectRatio: Float,
-)

@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AI Speed Tracker</string>
+    <string name="camera_permission_title">Camera preview</string>
+    <string name="camera_permission_body">Allow camera access to see the live preview.</string>
+    <string name="camera_permission_allow">Allow camera</string>
+    <string name="camera_denied_title">Camera access is needed</string>
+    <string name="camera_denied_body">Camera access is off. Allow it to see the live preview.</string>
+    <string name="camera_denied_settings_title">Camera access is off</string>
+    <string name="camera_denied_settings_body">Turn on Camera access for AI Speed Tracker in Settings, then come back.</string>
+    <string name="camera_permission_open_settings">Open settings</string>
+    <string name="camera_unavailable">Camera is not available. Close other apps that use the camera, then try again.</string>
 </resources>

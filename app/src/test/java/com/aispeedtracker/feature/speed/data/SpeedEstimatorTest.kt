@@ -71,10 +71,11 @@ class SpeedEstimatorTest {
         estimator.update(listOf(track(1, 0.2f)), 1000, 500, 0L, 1f)
         val result = estimator.update(listOf(track(1, 0.4f)), 1000, 500, 1000L, 1f)
 
-        // Half of a 1000 pixel wide view is 500 px. With a 1 m scene width that is 0.5 m.
+        // A shift of 0.2 of a 1000 pixel wide view is 200 px. With a 1 m scene
+        // width that is 0.2 m.
         val speed = result.getValue(1)
-        assertEquals(500f, speed.distancePx, 0.5f)
-        assertEquals(0.5f, speed.distanceMeters, 0.01f)
+        assertEquals(200f, speed.distancePx, 0.5f)
+        assertEquals(0.2f, speed.distanceMeters, 0.01f)
     }
 
     @Test
@@ -85,7 +86,7 @@ class SpeedEstimatorTest {
         val result = estimator.update(listOf(track(1, 0.4f)), 1000, 500, 1000L, 0f)
 
         val speed = result.getValue(1)
-        assertEquals(500f, speed.distancePx, 0.5f)
+        assertEquals(200f, speed.distancePx, 0.5f)
         assertEquals(0f, speed.distanceMeters, 0.001f)
     }
 }
